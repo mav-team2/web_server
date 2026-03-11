@@ -1,3 +1,9 @@
+from urllib.parse import parse_qs, urlparse
+
+from app.config import settings
+from app.main import app
+
+
 async def test_join_creates_session_avatar_and_ws_token(client, fake_redis):
     response = await client.post(
         "/api/join",
@@ -43,3 +49,37 @@ async def test_leave_deletes_state_and_publishes_event(client, fake_redis):
         "gs:player_leave",
         {"session_id": session_id},
     )
+
+
+async def test_display_login_returns_display_ws_url_and_token(client, fake_redis):
+    app.state.http_client = None
+    response = await client.post(
+        "/api/display/login",
+        json={
+            "login_id": settings.display_login_id,
+            "password": settings.display_login_password,
+        },
+    )
+
+    assert response.status_code == 200
+    ws_url = response.json()["ws_url"]
+    parsed = urlparse(ws_url)
+    token = parse_qs(parsed.query)["display_token"][0]
+
+    assert parsed.scheme in {"ws", "wss"}
+    expected_base = settings.display_ws_redirect_base_url or "ws://testserver"
+    assert f"{parsed.scheme}://{parsed.netloc}" == expected_base
+    assert parsed.path == "/ws/display"
+    assert await fake_redis.get(f"display_ws_token:{token}") == "1"
+
+
+async def test_display_login_rejects_invalid_credentials(client, fake_redis):
+    response = await client.post(
+        "/api/display/login",
+        json={"login_id": settings.display_login_id, "password": "wrong-password"},
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "invalid display credentials"}
+    keys = await fake_redis.keys("display_ws_token:*")
+    assert keys == []
