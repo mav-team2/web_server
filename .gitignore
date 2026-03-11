@@ -36,8 +36,14 @@ env/
 
 # Testing
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
 .coverage
 htmlcov/
 
 # Logs
 *.log
+
+# OS
+.DS_Store
