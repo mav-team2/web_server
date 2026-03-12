@@ -1,0 +1,8 @@
+fastapi>=0.129.0
+uvicorn[standard]>=0.41.0
+redis[hiredis]>=7.2.0
+pydantic>=2.12.0
+pydantic-settings>=2.13.0
+qrcode[pil]>=8.2
+python-multipart>=0.0.22
+aiohttp>=3.13.3
